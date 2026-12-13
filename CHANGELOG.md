@@ -8,6 +8,10 @@ Releases are cut by semantic-release from Conventional Commits.
 
 ## [Unreleased]
 
+### Changed
+
+- **Node.js 22 is now the minimum supported version.** `engines.node` moves from `>=20.0.0` to `>=22.0.0`, and CI now tests on Node 22.x and 26.x instead of 20.x and 22.x. Node 20 is no longer supported.
+
 ### Fixed
 
 - **The HTTP transport no longer exits on a malformed request (WYREAI-741).** The request
