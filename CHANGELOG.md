@@ -11,6 +11,7 @@ Releases are cut by semantic-release from Conventional Commits.
 ### Changed
 
 - **Node.js 22 is now the minimum supported version.** `engines.node` moves from `>=20.0.0` to `>=22.0.0`, and CI now tests on Node 22.x and 26.x instead of 20.x and 22.x. Node 20 is no longer supported.
+- Release images are now signed with cosign keyless signing (Sigstore, GitHub OIDC), by digest. The release workflow pin moves to `WYRE-AI/reusable-workflows@4c8ca03`, and the caller grants `actions: read` where it was missing. See "Verifying the image" in the README.
 
 ### Fixed
 
