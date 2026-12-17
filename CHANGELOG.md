@@ -8,6 +8,18 @@ Releases are cut by semantic-release from Conventional Commits.
 
 ## [Unreleased]
 
+### Changed
+
+- **Node.js 22 is now the minimum supported version.** `engines.node` moves from `>=20.0.0` to `>=22.0.0`, and CI now tests on Node 22.x and 26.x instead of 20.x and 22.x. Node 20 is no longer supported.
+
+### Fixed
+
+- **The HTTP transport no longer exits on a malformed request (WYREAI-741).** The request
+  target was parsed against the client-supplied `Host` header, and a value that does not parse
+  (or a target such as `//`) threw inside the request listener before authentication. The
+  target is now parsed against a fixed base, so `Host` is no longer consulted, and a target
+  that still cannot be parsed gets a `400` JSON response while the server keeps running.
+
 ### Added
 
 - Initial Mailprotector MCP server, greenfield on the split MCP SDK v2
