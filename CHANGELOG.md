@@ -15,6 +15,7 @@ Releases are cut by semantic-release from Conventional Commits.
 
 ### Fixed
 
+- **Pin Docker base image to `node:26.15.1-alpine` (CVE-2026-143945, WYREAI-2368).** Both builder and production stages of the `Dockerfile` move from floating `node:26-alpine` to `node:26.15.1-alpine`.
 - **The HTTP transport no longer exits on a malformed request (WYREAI-741).** The request
   target was parsed against the client-supplied `Host` header, and a value that does not parse
   (or a target such as `//`) threw inside the request listener before authentication. The
