@@ -40,6 +40,7 @@ const ENV_RESELLER_ID = "99999";
 
 const ENV_KEYS = [
   "CONDUIT_S2S_SECRET",
+  "CORS_ALLOWED_ORIGINS",
   "MCP_ALLOW_INSECURE_DEV",
   "MCP_HTTP_PORT",
   "MCP_HTTP_HOST",
@@ -139,6 +140,7 @@ beforeEach(() => {
   process.env.MCP_HTTP_HOST = "127.0.0.1";
   process.env.LOG_LEVEL = "info";
   delete process.env.CONDUIT_S2S_SECRET;
+  delete process.env.CORS_ALLOWED_ORIGINS;
   delete process.env.MCP_ALLOW_INSECURE_DEV;
   delete process.env.AUTH_MODE;
   delete process.env.MAILPROTECTOR_API_KEY;
@@ -316,6 +318,55 @@ describe("HTTP startup", () => {
     delete process.env.MCP_HTTP_HOST;
     const server = await listen();
     expect(server.address).toBe("0.0.0.0");
+  });
+});
+
+describe("HTTP CORS hardening", () => {
+  const allowlist = "https://claude.ai, https://example.com";
+
+  beforeEach(() => {
+    process.env.CONDUIT_S2S_SECRET = S2S_SECRET;
+    process.env.AUTH_MODE = "gateway";
+  });
+
+  it.each([
+    [undefined, "https://claude.ai", null, false],
+    ["   ", "https://claude.ai", null, false],
+    [allowlist, undefined, null, true],
+    [allowlist, "https://claude.ai", "https://claude.ai", true],
+    [allowlist, "https://example.com", "https://example.com", true],
+    [allowlist, "https://evil.example", null, true],
+    [allowlist, "https://CLAUDE.ai", null, true],
+    ["*", "*", null, true],
+    ["*", "https://claude.ai", null, true],
+  ] as const)("checks allowlist %s and Origin %s on /health", async (list, origin, expected, varies) => {
+    if (list !== undefined) process.env.CORS_ALLOWED_ORIGINS = list;
+    const { port } = await listen();
+    const response = await fetch(`http://127.0.0.1:${port}/health`, {
+      headers: origin ? { origin } : {},
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("access-control-allow-origin")).toBe(expected);
+    expect(response.headers.get("vary")).toBe(varies ? "Origin" : null);
+  });
+
+  it.each([
+    ["OPTIONS", 204, "Accept", "Accept, Origin"],
+    ["POST", 401, "Accept, oRiGiN", "Accept, oRiGiN"],
+  ] as const)("preserves Vary tokens on %s /mcp", async (method, status, vary, expected) => {
+    process.env.CORS_ALLOWED_ORIGINS = allowlist;
+    const { port, stack } = await listen();
+    stack.server.prependListener("request", (_req, res) => res.setHeader("Vary", vary));
+    const headers = { origin: "https://claude.ai" };
+    const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method,
+      headers: method === "OPTIONS"
+        ? { ...headers, "access-control-request-method": "POST" }
+        : mcpHeaders({ ...headers, "x-gateway-s2s": mintS2sHeader(S2S_SECRET) }),
+    });
+    expect(response.status).toBe(status);
+    expect(response.headers.get("access-control-allow-origin")).toBe(headers.origin);
+    expect(response.headers.get("vary")).toBe(expected);
   });
 });
 
